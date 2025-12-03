@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大冒险幸运转盘</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%);
+        }
+        
+        .container {
+            text-align: center;
+            background-color: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            max-width: 900px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #ff6b9d, #ff8e53);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .wheel-container {
+            position: relative;
+            width: 550px;
+            height: 550px;
+            margin: 20px auto;
+        }
+        
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            border: 10px solid #fff;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+            /* 固定linear过渡，确保匀速 */
+            transition: transform 6s linear;
+            transform: rotate(0deg); /* 初始角度固定为0 */
+        }
+        
+        /* 简化扇形区域样式，移除文字相关设置 */
+        .wheel-segment {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: bottom right;
+            /* 移除所有文字相关样式 */
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.1);
+        }
+        
+        /* 添加扇形分隔线效果 */
+        .wheel-segment::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to left bottom, transparent 50%, rgba(255,255,255,0.15) 50%);
+            z-index: 1;
+        }
+        
+        /* 翻转箭头样式 */
+        .pointer {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%) rotate(180deg); /* 翻转180度 */
+            width: 0;
+            height: 0;
+            border-left: 25px solid transparent;
+            border-right: 25px solid transparent;
+            border-bottom: 45px solid #ff6b9d;
+            z-index: 10;
+            filter: drop-shadow(0 3px 2px rgba(0,0,0,0.2));
+        }
+        
+        /* 添加箭头装饰 */
+        .pointer::after {
+            content: '';
+            position: absolute;
+            top: 35px;
+            left: -10px;
+            width: 20px;
+            height: 10px;
+            background-color: #ff3366;
+            border-radius: 50%;
+        }
+        
+        #spin-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background-color: #fff;
+            border: 4px solid #ff6b9d;
+            font-size: 20px;
+            font-weight: bold;
+            color: #ff6b9d;
+            cursor: pointer;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            z-index: 5;
+        }
+        
+        #spin-btn:hover {
+            background-color: #ff6b9d;
+            color: white;
+            transform: translate(-50%, -50%) scale(1.05);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        #spin-btn:disabled {
+            background-color: #ccc;
+            color: #666;
+            border-color: #999;
+            cursor: not-allowed;
+            transform: translate(-50%, -50%);
+            box-shadow: none;
+        }
+        
+        .result {
+            margin-top: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff6b9d;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            background-color: #f8f8f8;
+            border-radius: 10px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+            width: 550px;
+        }
+        
+        .task-list {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            width: 100%;
+        }
+        
+        .task-item {
+            background-color: #f0f0f0;
+            padding: 8px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 12px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        @media (max-width: 800px) {
+            .task-list {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+        
+        @media (max-width: 650px) {
+            .wheel-container, .result {
+                width: 450px;
+                height: 450px;
+            }
+            
+            .task-list {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        @media (max-width: 500px) {
+            .wheel-container, .result {
+                width: 350px;
+                height: 350px;
+            }
+            
+            .task-list {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            #spin-btn {
+                width: 100px;
+                height: 100px;
+                font-size: 16px;
+            }
+            
+            .pointer {
+                border-left-width: 20px;
+                border-right-width: 20px;
+                border-bottom-width: 40px;
+            }
+        }
+        
+        @media (max-width: 400px) {
+            .wheel-container, .result {
+                width: 300px;
+                height: 300px;
+            }
+            
+            .task-item {
+                min-height: 70px;
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>真心话大冒险</h1>
+        
+        <div class="wheel-container">
+            <div class="pointer"></div>
+            <div class="wheel" id="wheel"></div>
+            <button id="spin-btn">开始转盘</button>
+        </div>
+        
+        <div class="result" id="result">点击开始按钮选择你的冒险任务</div>
+        
+        <div class="task-list" id="taskList"></div>
+    </div>
+
+    <script>
+        // 40个大冒险任务配置（全部等概率2.5%）
+        const tasks = [
+            { name: '模仿一种动物的叫声和动作', color: '#FF6B6B', probability: 2.5 },
+            { name: '用家乡话念一段绕口令', color: '#4ECDC4', probability: 2.5 },
+            { name: '给在场的人唱一首歌', color: '#FFE66D', probability: 2.5 },
+            { name: '讲一个冷笑话', color: '#1A535C', probability: 2.5 },
+            { name: '做10个俯卧撑', color: '#F7FFF7', colorText: '#333', probability: 2.5 },
+            { name: '向左边的人说一句情话', color: '#FF8E53', probability: 2.5 },
+            { name: '表演一个你最擅长的才艺', color: '#C44D58', probability: 2.5 },
+            { name: '用屁股写一个字', color: '#556270', probability: 2.5 },
+            { name: '学机器人走路', color: '#FF6B9D', probability: 2.5 },
+            { name: '喝一大杯水', color: '#76D7C4', probability: 2.5 },
+            { name: '讲一件最糗的事', color: '#F1948A', probability: 2.5 },
+            { name: '跳一段广场舞', color: '#BB8FCE', probability: 2.5 },
+            { name: '对空气大喊三声我是猪', color: '#F8C471', probability: 2.5 },
+            { name: '用异性的声音说话一分钟', color: '#85C1E9', probability: 2.5 },
+            { name: '表演喝醉的样子', color: '#F5B7B1', probability: 2.5 },
+            { name: '夸夸转盘前的人', color: '#D2B4DE', probability: 2.5 },
+            { name: '做一个鬼脸并保持10秒', color: '#A9DFBF', probability: 2.5 },
+            { name: '模仿一个名人的说话方式', color: '#F9E79F', probability: 2.5 },
+            { name: '讲一个自己的秘密', color: '#F1948A', probability: 2.5 },
+            { name: '向右边的人敬个礼', color: '#85C1E9', probability: 2.5 },
+            { name: '用舌头舔鼻尖', color: '#FF9770', probability: 2.5 },
+            { name: '表演一段哑剧', color: '#7B68EE', probability: 2.5 },
+            { name: '原地转10圈然后走直线', color: '#32CD32', probability: 2.5 },
+            { name: '用表情演完一部电影', color: '#FF6347', probability: 2.5 },
+            { name: '模仿奥特曼变身', color: '#1E90FF', probability: 2.5 },
+            { name: '给手机里第一个联系人打电话唱歌', color: '#FF1493', probability: 2.5 },
+            { name: '用三种不同的语气说我爱你', color: '#20B2AA', probability: 2.5 },
+            { name: '假装自己是一棵树', color: '#9ACD32', probability: 2.5 },
+            { name: '用身体摆出数字8', color: '#FF4500', probability: 2.5 },
+            { name: '学女生撒娇', color: '#FFB6C1', probability: 2.5 },
+            { name: '表演吃辣椒的表情', color: '#DC143C', probability: 2.5 },
+            { name: '模仿唐老鸭说话', color: '#FFD700', probability: 2.5 },
+            { name: '用嘴吹爆一个气球', color: '#8A2BE2', probability: 2.5 },
+            { name: '做5个深蹲', color: '#228B22', probability: 2.5 },
+            { name: '假装自己是新闻主播', color: '#4169E1', probability: 2.5 },
+            { name: '模仿小猫撒娇', color: '#FFA07A', probability: 2.5 },
+            { name: '说一句绕口令', color: '#9370DB', probability: 2.5 },
+            { name: '表演一段武术', color: '#CD5C5C', probability: 2.5 },
+            { name: '用方言说今天天气真好', color: '#4682B4', probability: 2.5 },
+            { name: '模仿微信提示音', color: '#3CB371', probability: 2.5 }
+        ];
+        
+        // 初始化转盘
+        const wheel = document.getElementById('wheel');
+        const spinBtn = document.getElementById('spin-btn');
+        const result = document.getElementById('result');
+        const taskList = document.getElementById('taskList');
+        
+        // 固定旋转参数（确保每次转速相同）
+        const SPIN_DURATION = 6000;       // 固定旋转时间：6秒
+        const BASE_ROTATIONS = 12;        // 固定旋转圈数：12圈
+        const BASE_ANGLE = 360 * BASE_ROTATIONS; // 固定基础角度：12圈 = 4320度
+        
+        // 创建转盘扇形区域（移除文字）
+        function createWheel() {
+            const totalProbability = tasks.reduce((sum, task) => sum + task.probability, 0);
+            let startAngle = 0;
+            
+            tasks.forEach((task, index) => {
+                const sliceAngle = (task.probability / totalProbability) * 360;
+                const segment = document.createElement('div');
+                segment.className = 'wheel-segment';
+                segment.style.backgroundColor = task.color;
+                segment.style.transform = `rotate(${startAngle}deg)`;
+                
+                // 不添加任何文字内容
+                wheel.appendChild(segment);
+                startAngle += sliceAngle;
+            });
+        }
+        
+        // 创建任务列表
+        function createTaskList() {
+            tasks.forEach((task, index) => {
+                const item = document.createElement('div');
+                item.className = 'task-item';
+                item.innerHTML = `<strong>${index+1}</strong>. ${task.name}`;
+                item.style.backgroundColor = task.color;
+                item.style.color = task.colorText || 'white';
+                taskList.appendChild(item);
+            });
+        }
+        
+        // 随机选择任务（等概率）
+        function selectTask() {
+            // 因为所有任务概率相同，可以直接随机选择
+            const randomIndex = Math.floor(Math.random() * tasks.length);
+            return tasks[randomIndex];
+        }
+        
+        // 计算旋转角度（完全固定的转速）
+        function calculateRotationAngle(selectedTask) {
+            const totalProbability = tasks.reduce((sum, task) => sum + task.probability, 0);
+            let startAngle = 0;
+            
+            // 计算选中任务的角度范围
+            for (const task of tasks) {
+                if (task === selectedTask) {
+                    const sliceAngle = (task.probability / totalProbability) * 360;
+                    // 随机落在该任务区域内（确保指向正确位置）
+                    const randomInSlice = Math.random() * sliceAngle;
+                    const targetAngle = 360 - (startAngle + randomInSlice);
+                    
+                    // 总旋转角度 = 固定基础角度 + 目标角度
+                    // 每次都从0度开始旋转相同的总角度，确保速度一致
+                    const totalRotation = BASE_ANGLE + targetAngle;
+                    return totalRotation;
+                }
+                startAngle += (task.probability / totalProbability) * 360;
+            }
+            
+            // 默认旋转角度
+            return BASE_ANGLE;
+        }
+        
+        // 旋转转盘（完全相同的转速）
+        function spinWheel() {
+            spinBtn.disabled = true;
+            result.textContent = '转盘旋转中...';
+            
+            // 先重置转盘到初始位置（0度）
+            wheel.style.transition = 'none';
+            wheel.style.transform = 'rotate(0deg)';
+            
+            // 强制重绘后再开始旋转
+            setTimeout(() => {
+                const selectedTask = selectTask();
+                const targetRotation = calculateRotationAngle(selectedTask);
+                
+                // 应用固定速度的旋转
+                wheel.style.transition = `transform ${SPIN_DURATION}ms linear`;
+                wheel.style.transform = `rotate(${targetRotation}deg)`;
+                
+                // 旋转结束后显示结果
+                setTimeout(() => {
+                    result.textContent = `你的任务: ${selectedTask.name}`;
+                    spinBtn.disabled = false;
+                    
+                    // 添加结果动画
+                    result.style.transform = 'scale(1.05)';
+                    setTimeout(() => {
+                        result.style.transform = 'scale(1)';
+                    }, 500);
+                    
+                }, SPIN_DURATION);
+            }, 50);
+        }
+        
+        // 初始化
+        createWheel();
+        createTaskList();
+        
+        // 绑定事件
+        spinBtn.addEventListener('click', spinWheel);
+        
+        // 移动端触摸支持
+        spinBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (!spinBtn.disabled) {
+                spinWheel();
+            }
+        });
+    </script>
+</body>
+</html>
